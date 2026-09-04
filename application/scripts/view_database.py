@@ -5,7 +5,8 @@ Shows all stored data in the database.
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent))
+# Allow running as: python scripts/view_database.py
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from database.db_manager import DatabaseManager
 from datetime import datetime
@@ -29,11 +30,11 @@ def view_all_data():
     """View all data in the database."""
     db = DatabaseManager()
     
-    print_section("📊 BUSINESS ANALYST DATABASE VIEWER", "=")
+    print_section("BUSINESS ANALYST DATABASE VIEWER", "=")
     
     # Get statistics
     stats = db.get_stats()
-    print("\n📈 Database Statistics:")
+    print("\nDatabase Statistics:")
     print(f"   Total Queries: {stats.get('total_queries', 0)}")
     print(f"   Total Reports: {stats.get('total_reports', 0)}")
     print(f"   Total Logs: {stats.get('total_logs', 0)}")
@@ -44,11 +45,11 @@ def view_all_data():
     queries = db.get_recent_queries(limit=20)
     
     if not queries:
-        print_section("⚠️  No Data Found", "-")
+        print_section("No Data Found", "-")
         print("The database is empty. Run an analysis first!")
         return
     
-    print_section(f"📋 Recent Queries ({len(queries)} found)", "-")
+    print_section(f"Recent Queries ({len(queries)} found)", "-")
     
     for i, query in enumerate(queries, 1):
         print(f"\n[{i}] Query ID: {query['id']}")
@@ -60,7 +61,7 @@ def view_all_data():
         print(f"    Created: {format_timestamp(query['created_at'])}")
         
         if query.get('error_message'):
-            print(f"    ❌ Error: {query['error_message'][:100]}")
+            print(f"    Error: {query['error_message'][:100]}")
         
         query_id = query['id']
         
@@ -73,7 +74,7 @@ def view_all_data():
                 break
         
         if report:
-            print(f"\n    📄 Report:")
+            print(f"\n    Report:")
             print(f"       ID: {report['id']}")
             print(f"       Word Count: {report.get('word_count', 'N/A')}")
             print(f"       Generated: {format_timestamp(report.get('generated_at'))}")
@@ -83,7 +84,7 @@ def view_all_data():
         # Get metadata
         metadata = db.get_metadata(query_id)
         if metadata:
-            print(f"\n    📊 Metadata:")
+            print(f"\n    Metadata:")
             print(f"       Completeness: {metadata.get('data_completeness', 0):.1%}")
             print(f"       Confidence: {metadata.get('confidence_score', 0):.1%}")
             summary = metadata.get('summary', '')[:100]
@@ -96,7 +97,7 @@ def view_all_data():
         if logs:
             print(f"\n    📝 Agent Logs ({len(logs)} actions):")
             for log in logs[:3]:  # Show first 3
-                status_icon = "✅" if log.get('status') == 'success' else "❌"
+                status_icon = "OK" if log.get('status') == 'success' else "❌"
                 print(f"       {status_icon} {log.get('agent_name', 'Unknown')}: {log.get('action_summary', '')[:60]}")
             if len(logs) > 3:
                 print(f"       ... and {len(logs) - 3} more")
@@ -108,12 +109,12 @@ def view_by_ticker(ticker: str):
     """View data for a specific ticker."""
     db = DatabaseManager()
     
-    print_section(f"📊 Data for {ticker.upper()}", "=")
+    print_section(f"Data for {ticker.upper()}", "=")
     
     reports = db.get_reports_by_ticker(ticker.upper(), limit=10)
     
     if not reports:
-        print(f"\n⚠️  No reports found for {ticker.upper()}")
+        print(f"\nNo reports found for {ticker.upper()}")
         return
     
     print(f"\nFound {len(reports)} report(s):\n")
@@ -144,7 +145,7 @@ def view_by_ticker(ticker: str):
 def interactive_menu():
     """Interactive menu for viewing database."""
     while True:
-        print_section("📊 DATABASE VIEWER MENU", "=")
+        print_section("DATABASE VIEWER MENU", "=")
         print("\nOptions:")
         print("  1. View all data")
         print("  2. View by ticker")
@@ -162,14 +163,14 @@ def interactive_menu():
         elif choice == "3":
             db = DatabaseManager()
             stats = db.get_stats()
-            print_section("📈 Database Statistics", "-")
+            print_section("Database Statistics", "-")
             for key, value in stats.items():
                 print(f"  {key}: {value}")
         elif choice == "4":
             print("\n👋 Goodbye!")
             break
         else:
-            print("\n❌ Invalid choice. Please try again.")
+            print("\nInvalid choice. Please try again.")
 
 
 def main():

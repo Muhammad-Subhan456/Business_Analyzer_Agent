@@ -36,9 +36,21 @@ class YFinanceStockTool(BaseTool):
         """Execute the tool to fetch stock data."""
         try:
             stock = yf.Ticker(ticker.upper())
-            
-            # Get historical data
-            history = stock.history(period=period)
+
+            # Map UI aliases to yfinance-compatible history requests
+            period_key = (period or "1y").strip().lower()
+            if period_key in ("3y", "3yr", "3years"):
+                # yfinance has no native 3y period — use start date
+                from datetime import datetime, timedelta
+                start = (datetime.utcnow() - timedelta(days=365 * 3)).strftime("%Y-%m-%d")
+                history = stock.history(start=start)
+                period_label = "3y"
+            else:
+                # Normalize common aliases
+                aliases = {"3months": "3mo", "3m": "3mo", "12m": "1y", "1year": "1y"}
+                period_key = aliases.get(period_key, period_key)
+                history = stock.history(period=period_key)
+                period_label = period_key
             
             if history.empty:
                 return json.dumps({
@@ -74,7 +86,7 @@ class YFinanceStockTool(BaseTool):
             
             result = {
                 "ticker": ticker.upper(),
-                "period": period,
+                "period": period_label,
                 "current_price": round(current_price, 2),
                 "52_week_high": round(high_52w, 2),
                 "52_week_low": round(low_52w, 2),

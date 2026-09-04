@@ -10,6 +10,17 @@ from pathlib import Path
 import os
 
 
+def _default_db_path() -> str:
+    try:
+        from config import Config
+
+        return Config.get_db_path()
+    except Exception:
+        fallback = Path(__file__).resolve().parent.parent / "data" / "business_analyst.db"
+        fallback.parent.mkdir(parents=True, exist_ok=True)
+        return str(fallback)
+
+
 class DatabaseManager:
     """
     Manages SQLite database operations for the Business Analyst Agent.
@@ -21,14 +32,16 @@ class DatabaseManager:
     4. analysis_metadata - Summaries and decisions
     """
     
-    def __init__(self, db_path: str = "business_analyst.db"):
+    def __init__(self, db_path: Optional[str] = None):
         """
         Initialize database manager.
         
         Args:
-            db_path: Path to SQLite database file
+            db_path: Path to SQLite database file. Defaults to Config.get_db_path()
+                     (env DB_PATH or project data/business_analyst.db).
         """
-        self.db_path = db_path
+        self.db_path = db_path or _default_db_path()
+        Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         self._init_database()
     
     def _get_connection(self) -> sqlite3.Connection:
@@ -354,6 +367,36 @@ class DatabaseManager:
         rows = cursor.fetchall()
         conn.close()
         
+        return [dict(row) for row in rows]
+
+    def get_reports_catalog(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """
+        List generated reports joined with query metadata for the Reports UI.
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT
+                r.id AS report_id,
+                r.ticker,
+                r.report_content,
+                r.word_count,
+                r.generated_at,
+                q.id AS query_id,
+                q.company_name,
+                q.analysis_type,
+                q.period,
+                q.status
+            FROM reports r
+            LEFT JOIN user_queries q ON q.id = r.query_id
+            ORDER BY r.generated_at DESC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        rows = cursor.fetchall()
+        conn.close()
         return [dict(row) for row in rows]
     
     def cleanup_old_data(self, days: int = 90) -> int:

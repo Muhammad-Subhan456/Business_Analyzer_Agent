@@ -25,19 +25,24 @@ def check_dependencies():
 
 def check_api_keys():
     """Check if API keys are set."""
+    from pathlib import Path
     from dotenv import load_dotenv
-    load_dotenv()
+
+    here = Path(__file__).resolve().parent
+    for env_path in (here / ".env", here.parent / ".env"):
+        if env_path.exists():
+            load_dotenv(env_path, override=False)
     
     google_key = os.getenv("GOOGLE_API_KEY")
     serper_key = os.getenv("SERPER_API_KEY")
     
     if not google_key:
-        print("⚠️  GOOGLE_API_KEY is not set")
+        print("GOOGLE_API_KEY is not set")
         print("   Get your free key at: https://aistudio.google.com/apikey")
         return False
     
     if not serper_key:
-        print("⚠️  SERPER_API_KEY is not set")
+        print("SERPER_API_KEY is not set")
         print("   Get your free key at: https://serper.dev/")
         return False
     
@@ -73,8 +78,9 @@ def main():
     print("   Open: http://localhost:8501")
     print("=" * 40 + "\n")
     
-    # Run Streamlit
-    subprocess.run([sys.executable, "-m", "streamlit", "run", "app.py"])
+    # Run Streamlit (cwd should be application/)
+    app_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py")
+    subprocess.run([sys.executable, "-m", "streamlit", "run", app_path])
 
 
 if __name__ == "__main__":

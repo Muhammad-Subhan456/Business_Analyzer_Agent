@@ -16,7 +16,8 @@ class BusinessAnalysisTasks:
     def fetch_stock_data_task(
         agent: Agent,
         ticker: str,
-        period: str = "1y"
+        period: str = "1y",
+        async_execution: bool = False,
     ) -> Task:
         """
         Task: Fetch stock price data and history
@@ -45,9 +46,70 @@ class BusinessAnalysisTasks:
             - Company fundamental information
             - All retrieved financial data
             """,
-            agent=agent
+            agent=agent,
+            async_execution=async_execution,
         )
     
+    @staticmethod
+    def search_company_research_task(
+        agent: Agent,
+        company_name: str,
+        ticker: str,
+        industry: str = "",
+        async_execution: bool = False,
+        analysis_mode: str = "full",
+    ) -> Task:
+        """
+        Task: Combined competitor + news research (single web search pass).
+        Agent: Web Search Agent
+        """
+        if analysis_mode == "quick":
+            search_scope = f"""
+            Focused research for a QUICK analysis of: {company_name} ({ticker})
+
+            Required Searches (keep efficient — prioritize high-signal sources):
+            1. "{company_name} competitors" (top rivals only)
+            2. "{ticker} stock news" (most recent material headlines)
+            3. "{company_name} market share" if easily found
+
+            Return a compact competitor list (3–5) and a few recent news items with URLs.
+            Do NOT analyze deeply.
+            """
+            expected = """
+            Compact research bundle: top competitors with brief notes/URLs,
+            and recent high-signal news headlines with URLs.
+            """
+        else:
+            search_scope = f"""
+            Search the web for competitive and news intelligence on: {company_name} ({ticker})
+            Industry context: {industry if industry else 'Unknown - please identify'}
+
+            Required Searches (combine into one efficient research pass):
+            1. "{company_name} competitors" and "{company_name} vs"
+            2. "{company_name} market share" and "{industry} market leaders" (if industry known)
+            3. "{company_name} news" and "{ticker} stock news"
+            4. "{company_name} earnings" and major recent announcements
+
+            Return:
+            - List of identified competitors (minimum 5) with brief descriptions and URLs
+            - Recent news headlines with snippets, URLs, and categories
+            - Any market share or competitive positioning data found
+
+            Return raw search results — do NOT analyze deeply.
+            """
+            expected = """
+            Combined research bundle with:
+            - Competitor list with descriptions and source URLs
+            - Recent news items with headlines, snippets, URLs, and dates
+            - Any market share data found
+            """
+        return Task(
+            description=search_scope,
+            expected_output=expected,
+            agent=agent,
+            async_execution=async_execution,
+        )
+
     @staticmethod
     def search_competitors_task(
         agent: Agent,
@@ -167,7 +229,8 @@ class BusinessAnalysisTasks:
     @staticmethod
     def analyze_financials_task(
         agent: Agent,
-        context_tasks: List[Task]
+        context_tasks: List[Task],
+        async_execution: bool = False,
     ) -> Task:
         """
         Task: Analyze financial data and provide insights
@@ -213,14 +276,16 @@ class BusinessAnalysisTasks:
             - Investment thesis
             """,
             agent=agent,
-            context=context_tasks  # Takes output from data gathering tasks
+            context=context_tasks,
+            async_execution=async_execution,
         )
     
     @staticmethod
     def analyze_competitors_task(
         agent: Agent,
         company_name: str,
-        context_tasks: List[Task]
+        context_tasks: List[Task],
+        async_execution: bool = False,
     ) -> Task:
         """
         Task: Analyze competitive landscape
@@ -266,88 +331,75 @@ class BusinessAnalysisTasks:
             - Strategic insights and threats
             """,
             agent=agent,
-            context=context_tasks
+            context=context_tasks,
+            async_execution=async_execution,
         )
-    
+
     @staticmethod
     def write_final_report_task(
         agent: Agent,
         company_name: str,
         ticker: str,
         context_tasks: List[Task],
-        additional_context: str = ""
+        additional_context: str = "",
+        analysis_mode: str = "full",
     ) -> Task:
         """
         Task: Write the final comprehensive business report
         Agent: Report Writer Agent
-        
-        Args:
-            additional_context: Optional additional context (e.g., PDF content) to include
         """
+        if analysis_mode == "quick":
+            length_note = (
+                "Keep the report focused and concise: approximately 500–800 words. "
+                "Prioritize the most important financial, market, and competitive points."
+            )
+            structure = f"""
+            # {company_name} ({ticker}) - Business Analysis Report
+
+            ## Executive Summary
+            ## Company Overview
+            ## Financial Analysis
+            ## Competitive Landscape
+            ## Key Takeaways
+            ## Risk Factors
+            """
+        else:
+            length_note = (
+                "Produce a thorough report: approximately 800–1200 words with specific numbers "
+                "and a complete SWOT section."
+            )
+            structure = f"""
+            # {company_name} ({ticker}) - Business Analysis Report
+
+            ## Executive Summary
+            ## Company Overview
+            ## Financial Analysis
+            ## Competitive Landscape
+            ## SWOT Analysis
+            ## Key Takeaways
+            ## Risk Factors
+            """
+
         return Task(
             description=f"""
-            Create a comprehensive Business Analysis Report for {company_name} ({ticker}).
+            Create a Business Analysis Report for {company_name} ({ticker}).
             {additional_context}
-            
+
             REPORT STRUCTURE:
-            
-            # {company_name} ({ticker}) - Business Analysis Report
-            
-            ## Executive Summary
-            - One paragraph overview
-            - Key investment highlights
-            - Overall recommendation
-            
-            ## Company Overview
-            - Business description
-            - Products/services
-            - Industry and sector
-            - Key statistics
-            
-            ## Financial Analysis
-            - Stock performance summary
-            - Valuation assessment
-            - Financial health metrics
-            - Growth trajectory
-            
-            ## Competitive Landscape
-            - Key competitors
-            - Market position
-            - Competitive advantages
-            - Competitive threats
-            
-            ## SWOT Analysis
-            - Strengths
-            - Weaknesses
-            - Opportunities
-            - Threats
-            
-            ## Key Takeaways
-            - Top 5 things investors should know
-            
-            ## Risk Factors
-            - Key risks to consider
-            
+            {structure}
+
             FORMAT REQUIREMENTS:
             - Use clear headers and subheaders
             - Include specific numbers and data points
             - Use bullet points for readability
             - Keep language professional but accessible
-            - Total length: 800-1200 words
+            - {length_note}
             """,
             expected_output="""
-            Complete business analysis report in markdown format with:
-            - Executive summary
-            - Company overview
-            - Financial analysis
-            - Competitive analysis
-            - SWOT analysis
-            - Key takeaways
-            - Risk factors
-            
-            Professional formatting with headers, bullet points, and clear structure.
+            Complete business analysis report in markdown format with the required sections,
+            professional formatting, headers, and bullet points.
             """,
             agent=agent,
-            context=context_tasks
+            context=context_tasks if context_tasks else None,
         )
 

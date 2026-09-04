@@ -2,35 +2,24 @@
 Reasoning Agents - LLM-based agents that analyze, interpret, and generate insights
 These agents THINK, analyze, and produce meaningful outputs.
 """
-import os
-from crewai import Agent, LLM
-
-# Ollama configuration
-OLLAMA_BASE_URL = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-
-
-def get_ollama_llm(temperature: float = 0.7):
-    """Get Ollama LLM for reasoning agents."""
-    return LLM(
-        model="ollama/llama3.2",
-        base_url=OLLAMA_BASE_URL,
-        temperature=temperature
-    )
+from crewai import Agent
+from config import Config, get_llm
 
 
 def create_financial_analyst_agent() -> Agent:
     """
     Financial Analyst Agent - Analyzes stock data and financial metrics
-    
+
     This agent:
     - Interprets stock price trends
     - Analyzes financial ratios
     - Evaluates company valuation
     - Identifies growth patterns
     - Assesses financial health
-    
+
     Returns ANALYSIS and INSIGHTS.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_REASONING)
     return Agent(
         role="Senior Financial Analyst",
         goal=(
@@ -46,7 +35,8 @@ def create_financial_analyst_agent() -> Agent:
             "market data to provide actionable insights. You communicate complex "
             "financial concepts clearly and always support your analysis with data."
         ),
-        llm=get_ollama_llm(temperature=0.5),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=5
@@ -56,16 +46,17 @@ def create_financial_analyst_agent() -> Agent:
 def create_competitor_analyst_agent() -> Agent:
     """
     Competitor Analyst Agent - Analyzes competitive landscape
-    
+
     This agent:
     - Identifies key competitors
     - Compares market positions
     - Analyzes competitive advantages
     - Creates competitor comparison tables
     - Identifies market threats
-    
+
     Returns COMPETITIVE ANALYSIS.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_REASONING)
     return Agent(
         role="Competitive Intelligence Analyst",
         goal=(
@@ -80,7 +71,8 @@ def create_competitor_analyst_agent() -> Agent:
             "excel at comparative analysis. You understand moats, market dynamics, "
             "and can identify emerging competitive threats before they become obvious."
         ),
-        llm=get_ollama_llm(temperature=0.5),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=5
@@ -90,16 +82,17 @@ def create_competitor_analyst_agent() -> Agent:
 def create_report_writer_agent() -> Agent:
     """
     Report Writer Agent - Produces the final business analysis report
-    
+
     This agent:
     - Merges all analysis components
     - Structures the final report
     - Creates executive summary
     - Formats for readability
     - Highlights key takeaways
-    
+
     Returns FINAL BUSINESS REPORT.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_CREATIVE)
     return Agent(
         role="Business Report Writer",
         goal=(
@@ -116,7 +109,8 @@ def create_report_writer_agent() -> Agent:
             "You always include executive summaries, clear recommendations, and "
             "visual formatting to enhance readability."
         ),
-        llm=get_ollama_llm(temperature=0.6),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=3
@@ -126,16 +120,17 @@ def create_report_writer_agent() -> Agent:
 def create_coordinator_agent() -> Agent:
     """
     Coordinator Agent - Orchestrates the entire analysis workflow
-    
+
     This agent:
     - Plans the analysis approach
     - Delegates tasks to specialists
     - Monitors progress
     - Ensures completeness
     - Handles exceptions
-    
+
     Returns ORCHESTRATION DECISIONS.
     """
+    llm = get_llm(temperature=0.3)  # Lower temperature for consistent planning
     return Agent(
         role="Analysis Coordinator",
         goal=(
@@ -151,9 +146,9 @@ def create_coordinator_agent() -> Agent:
             "nothing falls through the cracks. You're methodical, thorough, and "
             "always deliver complete analyses on time."
         ),
-        llm=get_ollama_llm(temperature=0.3),  # Lower temperature for consistent planning
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=True,  # Coordinator can delegate
         max_iter=10
     )
-

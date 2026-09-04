@@ -2,36 +2,26 @@
 Tool Agents - Action-only agents that execute specific tasks
 These agents don't write summaries - they only perform actions and return raw data.
 """
-import os
-from crewai import Agent, LLM
+from crewai import Agent
 from crewai_tools import SerperDevTool, ScrapeWebsiteTool
 from tools.yfinance_tool import YFinanceStockTool, YFinanceCompanyInfoTool
 from tools.text_cleaner_tool import TextCleanerTool
 from tools.pdf_loader_tool import PDFLoaderTool
-
-# Ollama configuration
-OLLAMA_BASE_URL = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-
-
-def get_ollama_llm():
-    """Get Ollama LLM for agents."""
-    return LLM(
-        model="ollama/llama3.2",
-        base_url=OLLAMA_BASE_URL
-    )
+from config import Config, get_llm
 
 
 def create_stock_data_agent() -> Agent:
     """
     Stock Data Agent - Fetches financial data using yfinance
-    
+
     This agent:
     - Retrieves historical stock prices
     - Gets company financial information
     - Extracts key metrics and ratios
-    
+
     Returns RAW DATA - no analysis or summary.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_TOOL)
     return Agent(
         role="Stock Data Retrieval Specialist",
         goal=(
@@ -48,7 +38,8 @@ def create_stock_data_agent() -> Agent:
             YFinanceStockTool(),
             YFinanceCompanyInfoTool()
         ],
-        llm=get_ollama_llm(),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=3
@@ -58,17 +49,18 @@ def create_stock_data_agent() -> Agent:
 def create_web_search_agent() -> Agent:
     """
     Web Search Agent - Searches the internet for relevant information
-    
+
     Uses Serper (Google Search API) or Tavily for web searches.
-    
+
     This agent:
     - Finds competitors
     - Searches for news articles
     - Discovers market trends
     - Finds qualitative information
-    
+
     Returns SEARCH RESULTS - URLs and snippets, no analysis.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_TOOL)
     return Agent(
         role="Web Research Specialist",
         goal=(
@@ -85,7 +77,8 @@ def create_web_search_agent() -> Agent:
         tools=[
             SerperDevTool()  # Uses SERPER_API_KEY from env
         ],
-        llm=get_ollama_llm(),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=5
@@ -95,20 +88,21 @@ def create_web_search_agent() -> Agent:
 def create_web_scraper_agent() -> Agent:
     """
     Web Scraper Agent - Scrapes content from specific URLs
-    
+
     Uses CrewAI's built-in ScrapeWebsiteTool.
-    
+
     This agent:
     - Scrapes investor relations pages
     - Extracts content from Yahoo Finance
     - Gets Wikipedia company information
     - Scrapes news articles
-    
+
     Returns SCRAPED TEXT - no analysis.
     """
     scraper_tool = ScrapeWebsiteTool()
     text_cleaner = TextCleanerTool()
-    
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_TOOL)
+
     return Agent(
         role="Web Content Extraction Specialist",
         goal=(
@@ -126,7 +120,8 @@ def create_web_scraper_agent() -> Agent:
             scraper_tool,
             text_cleaner
         ],
-        llm=get_ollama_llm(),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=5
@@ -136,14 +131,15 @@ def create_web_scraper_agent() -> Agent:
 def create_pdf_loader_agent() -> Agent:
     """
     PDF Loader Agent - Downloads and extracts text from PDFs
-    
+
     This agent:
     - Downloads PDF files from URLs
     - Extracts text content
     - Handles SEC filings, annual reports, etc.
-    
+
     Returns EXTRACTED TEXT - no analysis.
     """
+    llm = get_llm(temperature=Config.LLM_TEMPERATURE_TOOL)
     return Agent(
         role="Document Extraction Specialist",
         goal=(
@@ -161,9 +157,9 @@ def create_pdf_loader_agent() -> Agent:
             PDFLoaderTool(),
             TextCleanerTool()
         ],
-        llm=get_ollama_llm(),
+        llm=llm,
+        function_calling_llm=llm,
         verbose=True,
         allow_delegation=False,
         max_iter=3
     )
-

@@ -319,7 +319,7 @@ def create_technical_report():
     doc.add_heading('5.1 Large Language Model', 2)
     
     doc.add_paragraph(
-        'The system uses Ollama with the Llama 3.2 model as the primary LLM for all reasoning agents. Ollama provides local LLM inference, eliminating the need for external API keys and ensuring data privacy.'
+        'The system uses Google Gemini (gemini-3.6-flash) as the primary LLM for all agents. Gemini is accessed through the Google AI Studio API, which has a free tier suitable for this project.'
     )
     
     doc.add_paragraph(
@@ -327,8 +327,8 @@ def create_technical_report():
     )
     
     llm_config = [
-        'Model: ollama/llama3.2',
-        'Base URL: http://127.0.0.1:11434 (local Ollama server)',
+        'Model: gemini/gemini-3.6-flash',
+        'Provider: Google Gemini via CrewAI / LiteLLM (GOOGLE_API_KEY)',
         'Temperature Settings: Tool Agents use 0.1 (low for consistency), Reasoning Agents use 0.5-0.7 (medium for creativity)',
         'Max Iterations: Tool Agents (3-5), Reasoning Agents (3-5), Report Writer (3)'
     ]
@@ -706,11 +706,11 @@ def create_technical_report():
     )
     
     challenges = [
-        ('Processing Time', 'Full analysis takes 15-25 minutes due to sequential processing and local LLM inference. This is a trade-off for thoroughness and privacy. Potential solutions include parallel processing and faster LLM models.'),
+        ('Processing Time', 'Full analysis takes several minutes due to sequential multi-agent processing. This is a trade-off for thoroughness. Potential solutions include parallel processing and faster models.'),
         ('PDF Generation', 'Initial PDF generation produced corrupted files. Resolved by using ReportLab as primary method with proper encoding and buffer handling. Multiple fallback methods ensure reliability.'),
         ('Report Display', 'Reports were initially truncated in the UI. Fixed by using direct markdown rendering and removing HTML container limitations.'),
         ('Database Integration', 'Integrating database logging without blocking analysis required careful error handling and optional database features.'),
-        ('Local LLM Setup', 'Requires users to have Ollama installed and running locally. This adds setup complexity but provides privacy benefits.')
+        ('API Key Setup', 'Requires a Google Gemini API key from AI Studio. Clear README instructions cover how to obtain and configure the key.')
     ]
     
     for challenge_name, description in challenges:
@@ -726,7 +726,7 @@ def create_technical_report():
     
     limitations = [
         'Sequential Processing: Tasks execute one after another, limiting speed improvements',
-        'Local LLM Dependency: Requires Ollama installation and local model, which may not be available on all systems',
+        'Gemini Rate Limits: Free-tier Gemini usage is rate-limited and may pause under heavy sequential agent calls',
         'Free API Limits: Serper API free tier limited to 2500 searches total',
         'Data Source Dependency: Relies on external APIs (yfinance, Serper) which may have availability issues',
         'Report Length: Reports are limited to 800-1200 words by design, which may not cover all aspects for complex companies',
@@ -745,7 +745,7 @@ def create_technical_report():
     
     known_issues = [
         ('Windows Signal Handling', 'CrewAI uses Unix signals that do not exist on Windows. Workaround: Added dummy signal definitions for Windows compatibility.'),
-        ('Ollama Connection', 'If Ollama is not running, the system will fail. Workaround: Clear error messages guide users to start Ollama.'),
+        ('Gemini Authentication', 'If GOOGLE_API_KEY is missing or invalid, analysis fails. Workaround: Sidebar status and README point users to Google AI Studio.'),
         ('API Key Management', 'API keys must be set as environment variables. Workaround: Clear instructions provided in README.'),
         ('Long Analysis Times', 'Users may experience long wait times. Workaround: Progress indicators and status messages provide feedback.')
     ]
@@ -838,9 +838,9 @@ def create_technical_report():
     doc.add_heading('12.3 AI/ML Technologies', 2)
     
     ai_tech = [
-        ('Ollama', 'Local LLM inference server. Provides privacy-preserving AI capabilities without requiring external API keys. Used with Llama 3.2 model.'),
+        ('Google Gemini', 'Cloud LLM used by all agents. gemini-3.6-flash provides fast, free-tier inference through Google AI Studio.'),
         ('LangChain', 'Framework for building LLM applications. Used through CrewAI integration for agent communication and tool usage.'),
-        ('Google Generative AI', 'Alternative LLM provider (optional). Can be used instead of Ollama for cloud-based inference.')
+        ('Google Generative AI', 'Python SDK and API layer used by CrewAI/LiteLLM to call Gemini models.')
     ]
     
     for tech_name, description in ai_tech:
@@ -921,17 +921,19 @@ def create_technical_report():
     
     requirements = [
         'Python 3.10 or higher',
-        'Ollama installed and running locally (for LLM inference)',
-        'Internet connection (for data fetching and web searches)',
-        'Minimum 4GB RAM (8GB recommended for Ollama)',
+        'Google Gemini API key (GOOGLE_API_KEY from Google AI Studio)',
+        'Internet connection (for Gemini, data fetching, and web searches)',
+        'Minimum 4GB RAM',
         'Windows, macOS, or Linux operating system'
     ]
     
     for req in requirements:
         para = doc.add_paragraph(req, style='List Bullet')
     
-    # Save document
-    output_file = 'Technical_Report_AI_Business_Analyst_Agent.docx'
+    # Save under docs/
+    docs_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
+    os.makedirs(docs_dir, exist_ok=True)
+    output_file = os.path.join(docs_dir, "Technical_Report_AI_Business_Analyst_Agent.docx")
     doc.save(output_file)
     print(f'Technical report generated successfully: {output_file}')
     print(f'File location: {os.path.abspath(output_file)}')
