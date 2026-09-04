@@ -1,0 +1,13 @@
+# Repo-level ignores
+.env
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.db
+.cursor/
